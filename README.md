@@ -211,6 +211,17 @@ If port `3000` or `27018` is already in use, stop the conflicting service or cha
 
 4. Open [http://localhost:3000](http://localhost:3000). Rebuild the frontend after changing React or frontend styles.
 
+## Backend tests
+
+From the repository root, run `npm ci --prefix backend` once, then `npm test --prefix backend`. The Node test runner reports failures with a nonzero exit code. The default suite needs no MongoDB server or demo credentials.
+
+Two integration checks are skipped unless you set their environment variables in the same terminal. Use disposable test data only.
+
+- `TPO_TEST_DB_URL` enables `tpo-bootstrap.integration.test.js`. Point it to an empty, disposable MongoDB database. The test creates an account and exercises the explicit ID migration.
+- `ROLE_TEST_BASE_URL` enables `role-flow.integration.test.js`. Point it to a running test instance of the backend using a separate disposable database with the TPO fixture expected by the test. It creates accounts and exercises the role flows.
+
+Run the same test command after setting either variable. Unset both to return to the default suite.
+
 ## Optional sample data
 
 Set `SEED_DB_URL` explicitly to a dedicated demo database, then run:
