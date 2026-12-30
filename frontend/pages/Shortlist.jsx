@@ -13,6 +13,7 @@ export default function Shortlist({
   const [cutoffs, setCutoffs] = React.useState(criteria);
   const [results, setResults] = React.useState(shortlisted);
   const [running, setRunning] = React.useState(false);
+  const [error, setError] = React.useState("");
   const [page, setPage] = React.useState(1);
   const pages = Math.max(1, Math.ceil((results?.length || 0) / 10));
   const safePage = Math.min(page, pages);
@@ -25,6 +26,8 @@ export default function Shortlist({
       return;
     }
     setRunning(true);
+    setError("");
+    setResults(null);
     try {
       const response = await apiFetch("/shortlist", {
         method: "POST",
@@ -32,7 +35,13 @@ export default function Shortlist({
         body: new URLSearchParams(new FormData(form)),
       });
       const result = await response.json();
-      if (result.success) { setResults(result.data); setPage(1); }
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || "Could not generate the shortlist.");
+      }
+      setResults(result.data);
+      setPage(1);
+    } catch (requestError) {
+      setError(requestError.message);
     } finally {
       setRunning(false);
     }
@@ -224,6 +233,7 @@ export default function Shortlist({
             </div>
           </div>
 
+          {error && <p className="text-danger mb-4" role="alert">{error}</p>}
           <div className="flex justify-end gap-2">
             <Link
               to="/shortlist"
