@@ -70,7 +70,7 @@ The repository contains:
 
 ```text
 .
-├── .github/                  Pull request template
+├── .github/                  Issue forms and pull request template
 ├── backend/                  Express application and dependencies
 │   ├── controllers/          Drive, readiness and shortlist logic
 │   ├── models/               MongoDB schemas
