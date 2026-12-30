@@ -309,6 +309,10 @@ The coordinator workspace includes a separate **Feedback** page with messages, r
 
 The feedback endpoint checks the authenticated user's role on every request and permits TPO and coordinator accounts. Students and anonymous users cannot read saved feedback.
 
+## Contributing
+
+Read the [contributing guide](CONTRIBUTING.md) for the path from a fork to a pull request, and pick a [good first issue](https://github.com/chetan360/TnP-Campus-Drive-Shortlisting-Engine/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) to start.
+
 ## License
 
 This project is licensed under the [MIT License](LICENSE).
