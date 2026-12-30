@@ -1,4 +1,5 @@
 const renderReact = require("../utils/renderReact");
+const { isObjectIdOrHexString } = require("mongoose");
 const Student = require("../models/Student");
 const Company = require("../models/Company");
 const { coordinatorConflicts } = require("../utils/driveConflict");
@@ -71,16 +72,21 @@ const shortlistStudents = async (req, res) => {
     };
     if (conflicts.length) query.appliedDrives = { $nin: conflicts };
 
-    if (req.body.driveId) {
-      const drive = await Company.findById(req.body.driveId);
-      if (drive) {
-        const hasSpecificApplicants = await Student.exists({
-          appliedDrives: drive._id,
-        });
-        if (hasSpecificApplicants) {
-          query.appliedDrives = conflicts.length ? { $eq: drive._id, $nin: conflicts } : drive._id;
+    const driveId = req.body.driveId;
+    if (driveId !== undefined && driveId !== "") {
+      const validId = typeof driveId === "string" && isObjectIdOrHexString(driveId);
+      const drive = validId ? await Company.findById(driveId) : null;
+      if (!drive) {
+        const error = validId ? "Drive not found." : "Invalid drive ID.";
+        if (req.xhr || req.headers.accept?.includes("application/json") || req.query.format === "json") {
+          return res.status(validId ? 404 : 400).json({ success: false, error });
         }
+        req.flash("error", error);
+        return res.redirect("/shortlist");
       }
+      // A selected drive always scopes candidates to its own applicants.
+      // An empty applicant set must return an empty shortlist.
+      query.appliedDrives = conflicts.length ? { $eq: drive._id, $nin: conflicts } : drive._id;
     }
 
     const shortlisted = await Student.find(query).sort({

@@ -30,7 +30,7 @@ CampusFlow's public landing page is a single scrolling page with anchor navigati
 
 The interface uses a warm orange palette, a centered placement-oriented landing page, and a coordinator dashboard with workspace navigation and live drive metrics. The layout adapts to smaller screens and retains reduced-motion support.
 
-- Drive discovery: search by company, role or package, filter by application status, sort by upcoming deadlines or company name, and reset filters when no matches remain.
+- Drive discovery: search by company, role or package, filter by open or closed status, shuffle drives, sort by deadline or company name, and browse nine drives per page.
 - Coordinator workspace: fixed navigation for overview, drive management, students, shortlisting and feedback, plus search, status filters and real drive metrics.
 - Application form: visible eligibility requirements, grouped fields, resume-sharing guidance and native validation feedback.
 - Zero Two remains accessible from the public page via navigation; its floating launcher is limited to the homepage so it doesn't cover coordinator action buttons or application forms.
@@ -51,8 +51,8 @@ Login and signup share the CampusFlow mark, typography and orange palette.
 The operating system's reduced-motion setting is respected. Loading placeholders are static, and the homepage never auto-advances its content.
 
 - Student registration and login, with live username availability checks.
-- Campus drive management, student applications, and results.
-- Candidate shortlisting by academic criteria, with Excel export.
+- Campus drive management, student applications, and drive updates. Closed drives show a notice in place of the application form, and the server rejects late submissions.
+- Candidate shortlisting by academic criteria, with Excel export. The interactive tool restricts a selected drive to its applicants, including when it has no applications. The drive-specific view uses all student profiles when the drive has no applicants and labels that scope.
 - Public interview experiences with a Markdown editor.
 - Placement Readiness Twin: students can compare their academic profile with active drives, see exact eligibility gaps, and receive practical next steps. The profile is evaluated in the browser request and is not stored.
 - Zero Two: a public Gemini and MongoDB hybrid-RAG assistant for drive and interview-experience questions, with source links and temporary browser-only chat history.
@@ -62,82 +62,45 @@ The operating system's reduced-motion setting is respected. Loading placeholders
 
 Username availability uses a process-local Bloom filter and confirms every result against MongoDB: the local filter can become stale when multiple backend instances or database tools modify users. This preserves correct availability results but does not currently eliminate database lookups. The existing case-sensitive username unique index does not guarantee case-insensitive uniqueness under simultaneous registrations; resolving that requires auditing existing usernames and migrating to a normalized unique index.
 
-## Folder structure
+## Architecture and repository structure
+
+CampusFlow uses a **monorepo**. The React frontend and Node.js backend live in one Git repository with separate package manifests and lockfiles. The frontend is a client application, while one Express backend handles routes, authentication, placement logic and MongoDB access. Docker Compose runs the frontend, backend and MongoDB as separate local services. The frontend can also be built separately for Vercel and configured to call the backend.
+
+The repository contains:
 
 ```text
 .
-├── backend/
-│   ├── controllers/
-│   │   ├── driveController.js
-│   │   └── shortlistController.js
-│   ├── models/
-│   │   ├── Company.js
-│   │   ├── InterviewExperience.js
-│   │   ├── Student.js
-│   │   └── user.js
-│   ├── public/                Built frontend for local Node.js setup
-│   │   ├── assets/
-│   │   │   ├── app.css
-│   │   │   └── app.js
-│   │   └── index.html
-│   ├── routes/
-│   │   ├── auth.js
-│   │   ├── drive.js
-│   │   ├── experience.js
-│   │   └── shortlist.js
-│   ├── utils/
-│   │   ├── ExpressError.js
-│   │   ├── renderReact.js
-│   │   ├── usernameBloomFilter.js
-│   │   └── wrapAsync.js
-│   ├── .dockerignore
-│   ├── .env.example           Backend environment template
-│   ├── app.js                 Express entry point
-│   ├── Dockerfile
-│   ├── middleware.js
-│   ├── package.json
-│   ├── package-lock.json
-│   ├── seeds.js               Optional sample data
-│   └── test-integration.js
-├── frontend/
-│   ├── components/
-│   │   ├── ExportShortlist.jsx
-│   │   ├── Flash.jsx
-│   │   ├── Footer.jsx
-│   │   ├── MarkdownRenderer.jsx
-│   │   └── Navbar.jsx
-│   ├── pages/
-│   │   ├── Application.jsx
-│   │   ├── Dashboard.jsx
-│   │   ├── DriveCatalog.jsx
-│   │   ├── DriveForm.jsx
-│   │   ├── DriveShortlist.jsx
-│   │   ├── ErrorPage.jsx
-│   │   ├── Home.jsx
-│   │   ├── InterviewExperienceDetail.jsx
-│   │   ├── InterviewExperienceForm.jsx
-│   │   ├── InterviewExperiences.jsx
-│   │   ├── Login.jsx
-│   │   ├── Results.jsx
-│   │   ├── Shortlist.jsx
-│   │   └── Signup.jsx
-│   ├── .dockerignore
-│   ├── api.js                 Backend URL helper
-│   ├── base.css
-│   ├── build.cjs              Frontend build script
-│   ├── Dockerfile
-│   ├── exportShortlist.js
-│   ├── index.html
-│   ├── main.jsx               React entry point and routes
-│   ├── nginx.conf             Local Docker reverse proxy
-│   ├── package.json
-│   ├── package-lock.json
-│   ├── style.css
-│   ├── tailwind.config.js
-│   └── vercel.json            Vercel configuration
-├── .env.example               Docker Compose environment template
-├── .gitignore
-├── docker-compose.yml         Local MongoDB, backend, and frontend services
+├── .github/                  Pull request template
+├── backend/                  Express application and dependencies
+│   ├── controllers/          Drive, readiness and shortlist logic
+│   ├── models/               MongoDB schemas
+│   ├── public/               Built frontend served by Express locally
+│   ├── routes/               Authentication, drives, users, chat and feedback
+│   ├── scripts/              TPO bootstrap and chatbot index setup
+│   ├── services/             Zero Two retrieval and generation
+│   ├── tests/                Node tests and optional integration tests
+│   ├── utils/                Rendering, conflict checks and other helpers
+│   ├── app.js                Server entry point
+│   ├── demoCompanies.js      Sample companies and illustrative packages
+│   ├── demoStudents.js       Fictional sample student names
+│   ├── middleware.js         Authentication and role guards
+│   ├── seeds.js              Optional demo database seed
+│   ├── package.json          Backend scripts and dependencies
+│   └── Dockerfile
+├── frontend/                 React application and dependencies
+│   ├── components/           Shared UI and workspace components
+│   ├── pages/                Landing, drives, applications and other screens
+│   ├── api.js                Backend URL and request helper
+│   ├── build.cjs             Frontend build script
+│   ├── main.jsx              React entry point and routes
+│   ├── style.css             Application styles
+│   ├── package.json          Frontend scripts and dependencies
+│   ├── nginx.conf            Local Docker reverse proxy
+│   ├── vercel.json           Vercel build and SPA routing
+│   └── Dockerfile
+├── .env.example              Local Docker Compose environment template
+├── CONTRIBUTING.md           Contribution and verification guide
+├── docker-compose.yml        Local MongoDB, backend and frontend services
 ├── LICENSE
 └── README.md
 ```
@@ -212,6 +175,17 @@ If port `3000` or `27018` is already in use, stop the conflicting service or cha
    ```
 
 4. Open [http://localhost:3000](http://localhost:3000). Rebuild the frontend after changing React or frontend styles.
+
+## Backend tests
+
+From the repository root, run `npm ci --prefix backend` once, then `npm test --prefix backend`. The Node test runner reports failures with a nonzero exit code. The default suite needs no MongoDB server or demo credentials.
+
+Two integration checks are skipped unless you set their environment variables in the same terminal. Use disposable test data only.
+
+- `TPO_TEST_DB_URL` enables `tpo-bootstrap.integration.test.js`. Point it to an empty, disposable MongoDB database. The test creates an account and exercises the explicit ID migration.
+- `ROLE_TEST_BASE_URL` enables `role-flow.integration.test.js`. Point it to a running test instance of the backend using a separate disposable database with the TPO fixture expected by the test. It creates accounts and exercises the role flows.
+
+Run the same test command after setting either variable. Unset both to return to the default suite.
 
 ## Optional sample data
 
@@ -301,6 +275,10 @@ The endpoint is limited to five feedback submissions per IP address per minute. 
 The coordinator workspace includes a separate **Feedback** page with messages, ratings, category, contact details when supplied, submission time and notification status. It shows the newest messages first, 20 per page.
 
 The feedback endpoint checks the authenticated user's role on every request and permits TPO and coordinator accounts. Students and anonymous users cannot read saved feedback.
+
+## Contributing
+
+Read the [contributing guide](CONTRIBUTING.md) for the path from a fork to a pull request, and pick a [good first issue](https://github.com/chetan360/TnP-Campus-Drive-Shortlisting-Engine/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) to start.
 
 ## License
 
