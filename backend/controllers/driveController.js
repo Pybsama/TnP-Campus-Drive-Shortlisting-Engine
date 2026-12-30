@@ -181,6 +181,10 @@ const deleteDrive = async (req, res, next) => {
   }
 };
 
+function isDriveClosed(drive) {
+  return new Date(drive.deadline) < new Date();
+}
+
 // Render application form for a specific drive
 const renderApplyForm = async (req, res, next) => {
   try {
@@ -190,7 +194,7 @@ const renderApplyForm = async (req, res, next) => {
       req.flash("error", "Drive not found or has been closed.");
       return res.redirect("/drives");
     }
-    renderReact(res, "Application", { drive });
+    renderReact(res, "Application", { drive, applicationsClosed: isDriveClosed(drive) });
   } catch (err) {
     next(err);
   }
@@ -224,7 +228,7 @@ const submitApplication = async (req, res, next) => {
       return res.redirect(`/drive/apply/${id}`);
     }
 
-    if (new Date(drive.deadline) < new Date()) {
+    if (isDriveClosed(drive)) {
       req.flash("error", "Applications for this drive are closed.");
       return res.redirect("/drives");
     }

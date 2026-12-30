@@ -2,7 +2,18 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { apiUrl } from "../api";
 
-export default function Application({ drive, currentUser }) {
+export default function Application({ drive, currentUser, applicationsClosed }) {
+  if (applicationsClosed) {
+    return (
+      <div className="cf-empty-state">
+        <span className="icon-bubble"><i className="fa-solid fa-calendar-xmark" aria-hidden="true" /></span>
+        <h1 className="text-2xl font-bold">Applications closed</h1>
+        <p>The application deadline for {drive.role} at {drive.name || drive.companyName} has passed.</p>
+        <Link to="/drives" className="btn btn-primary">Back to All Drives</Link>
+      </div>
+    );
+  }
+
   return (
     <div className="page-container py-12">
       <div className="grid-row justify-center">
