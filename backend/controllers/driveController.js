@@ -1,12 +1,14 @@
 const renderReact = require("../utils/renderReact");
 const Company = require("../models/Company");
 const Student = require("../models/Student");
+const User = require("../models/user");
+const { coordinatorConflicts } = require("../utils/driveConflict");
 
 // Display all campus drives (Public / Student view)
 const getAllDrives = async (req, res, next) => {
   try {
-    const companies = await Company.find({}).sort({ deadline: 1 });
-    renderReact(res, "DriveCatalog", { companies });
+    const [companies, conflicts] = await Promise.all([Company.find({}).sort({ deadline: 1 }).lean(), coordinatorConflicts(req.user)]);
+    renderReact(res, "DriveCatalog", { companies: companies.map((company) => ({ ...company, hasConflict: conflicts.includes(String(company._id)) })) });
   } catch (err) {
     next(err);
   }
@@ -16,6 +18,7 @@ const getAllDrives = async (req, res, next) => {
 const getAdminDashboard = async (req, res, next) => {
   try {
     const drives = await Company.find({}).sort({ createdAt: -1 });
+    const conflicts = await coordinatorConflicts(req.user);
     const totalStudents = await Student.countDocuments();
     const activeDrivesCount = await Company.countDocuments({
       deadline: { $gte: new Date() },
@@ -30,6 +33,7 @@ const getAdminDashboard = async (req, res, next) => {
         return {
           ...drive.toObject(),
           applicantCount,
+          hasConflict: conflicts.includes(String(drive._id)),
         };
       })
     );
@@ -88,7 +92,7 @@ const createDrive = async (req, res, next) => {
 
     await newCompany.save();
     req.flash("success", `Drive for ${name} created successfully!`);
-    res.redirect("/admin/dashboard");
+    res.redirect("/admin/drives");
   } catch (err) {
     next(err);
   }
@@ -101,7 +105,7 @@ const renderEditDriveForm = async (req, res, next) => {
     const drive = await Company.findById(id);
     if (!drive) {
       req.flash("error", "Drive not found.");
-      return res.redirect("/admin/dashboard");
+      return res.redirect("/admin/drives");
     }
     renderReact(res, "DriveForm", { drive });
   } catch (err) {
@@ -148,11 +152,11 @@ const updateDrive = async (req, res, next) => {
 
     if (!drive) {
       req.flash("error", "Drive not found.");
-      return res.redirect("/admin/dashboard");
+      return res.redirect("/admin/drives");
     }
 
     req.flash("success", `Drive for ${drive.name} updated successfully!`);
-    res.redirect("/admin/dashboard");
+    res.redirect("/admin/drives");
   } catch (err) {
     next(err);
   }
@@ -165,7 +169,7 @@ const deleteDrive = async (req, res, next) => {
     const deletedDrive = await Company.findByIdAndDelete(id);
     if (!deletedDrive) {
       req.flash("error", "Drive not found.");
-      return res.redirect("/admin/dashboard");
+      return res.redirect("/admin/drives");
     }
 
     // Remove reference from student appliedDrives
@@ -175,7 +179,7 @@ const deleteDrive = async (req, res, next) => {
     );
 
     req.flash("success", `Drive for ${deletedDrive.name} deleted successfully!`);
-    res.redirect("/admin/dashboard");
+    res.redirect("/admin/drives");
   } catch (err) {
     next(err);
   }
@@ -221,7 +225,7 @@ const submitApplication = async (req, res, next) => {
     const name = String(req.user.fullName || suppliedName || "").trim();
     if (!name || !rollNo || !branch || !resumeLink) {
       req.flash("error", "Please complete all required application fields.");
-      return res.redirect(`/drive/apply/${id}`);
+      return res.redirect(`/drives/${id}/apply`);
     }
 
     if (new Date(drive.deadline) < new Date()) {
@@ -248,7 +252,6 @@ const submitApplication = async (req, res, next) => {
       if (!student.appliedDrives.includes(drive._id)) {
         student.appliedDrives.push(drive._id);
       }
-      await student.save();
     } else {
       // Create new student record
       student = new Student({
@@ -264,8 +267,16 @@ const submitApplication = async (req, res, next) => {
         activeBacklogs: Number(activeBacklogs) || 0,
         appliedDrives: [drive._id],
       });
-      await student.save();
     }
+
+    await student.validate();
+    if (req.user.role === "coordinator") {
+      // Persist the conflict before saving: failure stays restricted rather than
+      // allowing an application without the corresponding management lock.
+      const result = await User.updateOne({ _id: req.user._id, role: "coordinator" }, { $addToSet: { conflictedDrives: drive._id } });
+      if (!result.matchedCount) return res.status(403).send("Coordinator account no longer available.");
+    }
+    await student.save();
 
     req.flash(
       "success",

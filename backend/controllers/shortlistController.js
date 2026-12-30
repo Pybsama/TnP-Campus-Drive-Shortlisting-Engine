@@ -1,6 +1,7 @@
 const renderReact = require("../utils/renderReact");
 const Student = require("../models/Student");
 const Company = require("../models/Company");
+const { coordinatorConflicts } = require("../utils/driveConflict");
 
 const criteriaConfig = [
   ["minTenthPercentage", 0, 100],
@@ -13,7 +14,8 @@ const criteriaConfig = [
 // Render interactive shortlisting tool for admin
 const renderShortlistPage = async (req, res, next) => {
   try {
-    const drives = await Company.find({}).sort({ name: 1 });
+    const conflicts = await coordinatorConflicts(req.user);
+    const drives = await Company.find({ _id: { $nin: conflicts } }).sort({ name: 1 });
     renderReact(res, "Shortlist", {
       drives,
       criteria: {
@@ -33,6 +35,12 @@ const renderShortlistPage = async (req, res, next) => {
 
 const shortlistStudents = async (req, res) => {
   try {
+    const conflicts = await coordinatorConflicts(req.user);
+    if (req.body.driveId && conflicts.includes(String(req.body.driveId))) {
+      const message = "You applied for this drive, so another coordinator or the TPO must manage it.";
+      if (req.xhr || req.headers.accept?.includes("application/json") || req.query.format === "json") return res.status(403).json({ success: false, error: message });
+      return res.status(403).send(message);
+    }
     const values = {};
     for (const [name, min, max] of criteriaConfig) {
       const value =
@@ -61,6 +69,7 @@ const shortlistStudents = async (req, res) => {
       pgCgpa: { $gte: values.minPgCgpa },
       activeBacklogs: { $lte: values.maxBacklogs },
     };
+    if (conflicts.length) query.appliedDrives = { $nin: conflicts };
 
     if (req.body.driveId) {
       const drive = await Company.findById(req.body.driveId);
@@ -69,7 +78,7 @@ const shortlistStudents = async (req, res) => {
           appliedDrives: drive._id,
         });
         if (hasSpecificApplicants) {
-          query.appliedDrives = drive._id;
+          query.appliedDrives = conflicts.length ? { $eq: drive._id, $nin: conflicts } : drive._id;
         }
       }
     }
@@ -89,7 +98,7 @@ const shortlistStudents = async (req, res) => {
     }
 
     // Otherwise render web page with shortlisted results
-    const drives = await Company.find({}).sort({ name: 1 });
+    const drives = await Company.find({ _id: { $nin: conflicts } }).sort({ name: 1 });
     return renderReact(res, "Shortlist", {
       drives,
       criteria: values,

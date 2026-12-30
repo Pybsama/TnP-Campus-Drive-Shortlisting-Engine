@@ -9,10 +9,10 @@ export default function DriveForm({ drive }) {
         <div className="lg:w-8/12">
           <div className="mb-4">
             <Link
-              to="/admin/dashboard"
+              to="/admin/drives"
               className="btn btn-sm btn-outline-secondary btn-pill px-4"
             >
-              <i className="fa-solid fa-arrow-left me-1"></i> Back to Dashboard
+              <i className="fa-solid fa-arrow-left me-1"></i> Back to Manage Drives
             </Link>
           </div>
 
@@ -240,7 +240,7 @@ export default function DriveForm({ drive }) {
 
               <div className="flex justify-end gap-2 mt-6">
                 <Link
-                  to="/admin/dashboard"
+                  to="/admin/drives"
                   className="btn btn-outline-secondary btn-pill px-6"
                 >
                   Cancel

@@ -11,6 +11,7 @@ export default function WorkspaceLayout({ currentUser, children }) {
   const links = admin ? [
     ["/admin/dashboard", "Overview", "fa-chart-pie"],
     ["/admin/drives", "Manage drives", "fa-briefcase"],
+    ...(currentUser.role === "coordinator" ? [["/drives", "Browse drives", "fa-magnifying-glass"]] : []),
     ["/drives/new", "Create drive", "fa-plus"],
     ["/admin/manage-students", "Manage students", "fa-user-graduate"],
     ...(currentUser.role === "tpo" ? [["/admin/coordinators", "Coordinators", "fa-users"]] : []),

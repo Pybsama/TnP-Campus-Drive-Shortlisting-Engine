@@ -10,6 +10,7 @@ const userSchema = new mongoose.Schema({
   passwordSalt: String,
   role: { type: String, enum: ["student", "coordinator", "tpo"], default: "student" },
   student: { type: mongoose.Schema.Types.ObjectId, ref: "Student" },
+  conflictedDrives: [{ type: mongoose.Schema.Types.ObjectId, ref: "Company" }],
 });
 
 userSchema.methods.setPassword = function (password) {

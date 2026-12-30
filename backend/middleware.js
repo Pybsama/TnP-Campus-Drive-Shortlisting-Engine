@@ -42,3 +42,10 @@ module.exports.isStudent = (req, res, next) => {
   if (req.get("Accept")?.includes("application/json")) return res.status(403).json({ error: "Student access required." });
   return res.status(403).send("Student access required.");
 };
+
+module.exports.isStudentOrCoordinator = (req, res, next) => {
+  if (!req.isAuthenticated()) return module.exports.isLoggedIn(req, res, next);
+  if (["student", "coordinator"].includes(req.user.role)) return next();
+  if (req.get("Accept")?.includes("application/json")) return res.status(403).json({ error: "Student or coordinator access required." });
+  return res.status(403).send("Student or coordinator access required.");
+};

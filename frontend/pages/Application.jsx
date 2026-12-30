@@ -29,6 +29,8 @@ export default function Application({ drive, currentUser }) {
                 <strong>{drive.package}</strong>
               </p>
             </div>
+            {drive.isSample && <p className="cf-sample-notice" role="note"><strong>Sample drive:</strong> This is demonstration data, not a confirmed campus opportunity. Details including the package and eligibility may not be accurate.</p>}
+            {currentUser?.role === "coordinator" && <p className="cf-sample-notice" role="note"><strong>Coordinator application:</strong> After applying, you cannot edit, delete or shortlist this drive. Another coordinator or the TPO must manage it. Your access to other drives remains available.</p>}
             {drive.criteria && <aside className="cf-application-criteria">
               <h2>Eligibility requirements</h2>
               <div><span>10th / 12th</span><strong>{drive.criteria.minTenthPercentage}% / {drive.criteria.minTwelfthPercentage}%</strong></div>

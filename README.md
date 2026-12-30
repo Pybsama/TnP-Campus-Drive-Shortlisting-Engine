@@ -6,7 +6,9 @@ CampusFlow helps students discover campus drives and apply, while TnP coordinato
 
 Students can sign up using an address ending in `@pccoepune.org`, then log in and apply to drives. An application is linked to the logged-in user; a roll number already associated with another record cannot be claimed automatically. **The domain check does not verify email ownership or college membership.** Do not rely on it for restricting real placement applications until an email-verification or coordinator-approval flow is added.
 
-Accounts have three server-enforced roles: `tpo`, `coordinator`, and `student`. Only the TPO can create coordinator accounts. The TPO and coordinators can manage drives, student profiles, shortlists and feedback. Students can apply for drives and publish interview experiences under their own account. Google sign-in has been removed.
+Accounts have three server-enforced roles: `tpo`, `coordinator`, and `student`. Only the TPO can view, create, edit and remove coordinator accounts through **Manage coordinators**. The TPO can edit a coordinator's name, username and college email; coordinators change their own passwords through **Change password**. Removing a coordinator deletes their login account and ends access. The TPO and coordinators can manage drives, student profiles, shortlists and feedback. Students can apply for drives and publish interview experiences under their own account. Google sign-in has been removed.
+
+Coordinators can browse drives and apply using a student profile. Once a coordinator applies, the server blocks that coordinator from editing, deleting or shortlisting that drive, including through the general shortlisting tool. The TPO or another coordinator can manage it. To avoid indirect changes to its applicants, student management and general shortlisting also exclude students who applied to any drive where that coordinator has a conflict; those students may also have applications to other drives. Conflict records persist on the account even if the student profile is deleted. As a fail-closed precaution, a database error after the conflict is recorded but before the application is saved can leave the restriction in place and requires TPO review. The TPO account cannot apply as a student.
 
 ### Initial TPO account
 
@@ -18,7 +20,7 @@ This role change replaces `FEEDBACK_ADMIN_USER_IDS`; existing allowlisted users 
 
 The dashboard's **Manage students** section supports searching, paging, editing names and branches, and deleting student profiles. Deleting a profile removes its application history but leaves the linked login account and interview stories in place. The public drive catalog displays nine drives per page. Existing student records without a linked account are deliberately not claimed by roll number; contact the coordinator for a manual migration.
 
-To populate a **dedicated demo database**, set `SEED_DB_URL` in the backend environment and run `npm run seed --prefix backend` from the project root. This inserts 25 clearly labelled fictional drives and 55 fictional students using stable demo keys. Re-running it preserves existing records and does not delete users, applications, feedback or experiences. Demo students do not receive login credentials. Never use this sample data as actual college data.
+To populate a **dedicated demo database**, set `SEED_DB_URL` in the backend environment and run `npm run seed --prefix backend` from the project root. This creates 25 sample drives using real company names and 55 fictional students using stable demo keys. The drives, roles, eligibility, deadlines and packages are illustrative, not confirmed opportunities. Demo students do not receive login credentials. Never use this sample data as actual college data.
 
 ## Features
 
@@ -219,7 +221,9 @@ Set `SEED_DB_URL` explicitly to a dedicated demo database, then run:
 npm run seed --prefix backend
 ```
 
-The seed creates 25 demo drives and 55 demo students without deleting existing data. It does not create login accounts.
+The seed uses real company names, including Workday, Acentra Health, Ivalua, Chalkboard IT and Delta Capita. All CTCs are illustrative: some were supplied by the project owner and the others are fictional examples, not verified offers or salary estimates. Company icons are fetched as website favicons through Google's favicon service, which receives the requested domain and the visitor's IP address; initials are shown if a favicon cannot load. Acentra Health and Bluepineapple are assumed to be the companies at `acentra.com` and `bluepineapple.io`.
+
+Rerunning the seed updates existing drives with matching demo keys and preserves their IDs. Sample students have fictional Indian names. Existing unlinked sample students with the original numbered placeholder names are renamed; edited names, linked profiles and other student details are preserved. Consequently, applications linked to a renamed demo drive would appear under the new company. The script stops if non-demo students are linked to drives being renamed. Use a separate demo database, or review the affected records before explicitly setting `ALLOW_DEMO_REPLACEMENT_WITH_REAL_APPLICATIONS=1`. No records are deleted and no login accounts are created. The application must point to the same database as `SEED_DB_URL` to show the seeded records.
 
 ## Zero Two chatbot
 

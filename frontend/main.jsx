@@ -76,9 +76,13 @@ async function loadPage({ request }) {
     throw redirect("/auth/login");
   }
   if (response.status === 403) {
-    return { page: "ErrorPage", data: { message: "You do not have access to this page." }, messages: {}, currentUser: null };
+    const body = await response.json().catch(() => ({}));
+    return { page: "ErrorPage", data: { message: body.error || body.message || "You do not have access to this page." }, messages: {}, currentUser: null };
   }
   const page = await response.json();
+  if (typeof page.redirectTo === "string" && page.redirectTo.startsWith("/") && !page.redirectTo.startsWith("//")) {
+    throw redirect(page.redirectTo);
+  }
   if (response.redirected && response.url !== request.url) {
     const url = new URL(response.url);
     throw redirect(url.pathname + url.search);

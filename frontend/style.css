@@ -2129,6 +2129,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .workspace-quick-links a i { color: #d7631d; font-size: 1.1rem; margin-bottom: .3rem; }
 .workspace-quick-links a span { font-size: .78rem; color: #8a7d74; }
 .workspace-preview-link { display: flex; justify-content: center; margin-top: 1.5rem; }
+.cf-company-mark { overflow: hidden; background: #fff; border: 1px solid #eee5de; padding: 6px; }
+.cf-company-mark img { width: 100%; height: 100%; object-fit: contain; }
+.cf-company-badges { display: flex; gap: .35rem; flex-wrap: wrap; justify-content: flex-end; }
+.cf-sample-badge { display: inline-flex; align-items: center; background: #fff2df; color: #8c4b13; border-radius: 6px; padding: .3rem .55rem; font-size: .72rem; font-weight: 700; white-space: nowrap; }
+.cf-result-company-logo { display: flex; align-items: center; justify-content: space-between; margin-bottom: .9rem; }
+.cf-table-company { display: flex; align-items: center; gap: .65rem; min-width: 150px; }
+.cf-table-company .cf-company-mark { flex: 0 0 40px; width: 40px; height: 40px; }
+.cf-sample-notice { padding: .8rem 1rem; border-radius: 10px; border: 1px solid #f2d2a8; background: #fff8ec; color: #714416; font-size: .9rem; margin-bottom: 1rem; }
 @media (max-width: 900px) {
   .workspace-mobile-header { position: sticky; top: 0; z-index: 52; display: flex; align-items: center; justify-content: space-between; background: #fff; border-bottom: 1px solid #eee6df; padding: .75rem 1rem; }
   .workspace-mobile-header button { width: 42px; height: 42px; color: #302721; border: 1px solid #eee6df; border-radius: 9px; }

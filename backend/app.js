@@ -47,12 +47,14 @@ app.use((req, res, next) => {
 });
 
 app.use((req, res, next) => {
-  if (!frontendUrl) return next();
   const redirect = res.redirect.bind(res);
   res.redirect = (statusOrUrl, maybeUrl) => {
     const status = typeof statusOrUrl === "number" ? statusOrUrl : 302;
     const url = typeof statusOrUrl === "number" ? maybeUrl : statusOrUrl;
-    const destination = url?.startsWith("/") ? `${frontendUrl}${url}` : url;
+    if (req.method === "GET" && req.get("Accept")?.includes("application/json") && url?.startsWith("/") && !url.startsWith("//")) {
+      return res.json({ redirectTo: url });
+    }
+    const destination = frontendUrl && url?.startsWith("/") && !url.startsWith("//") ? `${frontendUrl}${url}` : url;
     return redirect(status, destination);
   };
   return next();
@@ -77,7 +79,7 @@ const feedbackRouter = require("./routes/feedback");
 const studentsRouter = require("./routes/students");
 const coordinatorsRouter = require("./routes/coordinators");
 const { getAdminDashboard, submitApplication } = require("./controllers/driveController");
-const { isCoordinator, isStudent, isTpo, saveRedirectUrl } = require("./middleware");
+const { isCoordinator, isStudentOrCoordinator, isTpo, saveRedirectUrl } = require("./middleware");
 const ExpressError = require("./utils/ExpressError");
 
 const dbUrl = process.env.DB_URL;
@@ -184,7 +186,7 @@ app.use("/admin/coordinators/api", coordinatorsRouter);
 app.get("/drive/apply", (req, res) => res.redirect("/drives"));
 app.get("/drive/result", (req, res) => res.redirect("/drives/results"));
 app.get("/drive/apply/:id", (req, res) => res.redirect(`/drives/${req.params.id}/apply`));
-app.post("/drive/apply/:id", isStudent, submitApplication);
+app.post("/drive/apply/:id", isStudentOrCoordinator, submitApplication);
 
 // Admin dashboard shortcut route
 app.get("/admin/dashboard", isCoordinator, getAdminDashboard);

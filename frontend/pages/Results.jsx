@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import Pagination from "../components/Pagination";
+import CompanyLogo from "../components/CompanyLogo";
 
 export default function Results({ drives, currentUser, embedded }) {
   const [page, setPage] = React.useState(1);
@@ -41,6 +42,7 @@ export default function Results({ drives, currentUser, embedded }) {
                     }}
                   >
                     <div>
+                      <div className="cf-result-company-logo"><CompanyLogo name={drive.name} domain={drive.logoDomain} />{drive.isSample && <span className="cf-sample-badge">Sample drive</span>}</div>
                       <div className="flex justify-between items-start mb-2">
                         <h4
                           className="card-title font-bold mb-0"

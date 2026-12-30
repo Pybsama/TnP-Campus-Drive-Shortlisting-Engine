@@ -1,6 +1,7 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import { apiUrl } from "../api";
+import CompanyLogo from "../components/CompanyLogo";
 
 export default function Dashboard({
   currentUser,
@@ -160,10 +161,7 @@ export default function Dashboard({
                     return (
                       <tr key={drive._id}>
                         <td className="ps-6">
-                          <div className="font-bold text-dark text-base">
-                            {drive.name}
-                          </div>
-                          <small className="text-muted">{drive.role}</small>
+                          <div className="cf-table-company"><CompanyLogo name={drive.name} domain={drive.logoDomain} /><div><div className="font-bold text-dark text-base">{drive.name}</div><small className="text-muted">{drive.role}</small>{drive.isSample && <div><span className="cf-sample-badge">Sample</span></div>}</div></div>
                         </td>
                         <td>
                           <span className="badge badge-sage">
@@ -218,7 +216,7 @@ export default function Dashboard({
                           </span>
                         </td>
                         <td className="text-right pe-6">
-                          <div className="btn-group" role="group">
+                          {drive.hasConflict ? <span className="cf-sample-badge">Management restricted</span> : <div className="btn-group" role="group">
                             <Link
                               to={`/drives/${drive._id}/shortlist`}
                               className="btn btn-sm btn-outline-primary btn-pill me-1"
@@ -259,7 +257,7 @@ export default function Dashboard({
                                 <i className="fa-solid fa-trash-can"></i>
                               </button>
                             </form>
-                          </div>
+                          </div>}
                         </td>
                       </tr>
                     );

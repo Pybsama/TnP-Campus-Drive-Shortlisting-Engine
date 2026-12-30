@@ -1,5 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import CompanyLogo from "../components/CompanyLogo";
 
 const expired = (drive) => new Date(drive.deadline) < new Date();
 const formatDeadline = (date) => date && !Number.isNaN(new Date(date).getTime())
@@ -9,7 +10,8 @@ const criteriaValue = (value, suffix = "") => value == null ? "—" : value + su
 export default function DriveCatalog({ companies = [], currentUser, embedded, initialSearch, searchRevision }) {
   const [search, setSearch] = React.useState(initialSearch ?? new URLSearchParams(location.search).get("search") ?? "");
   const [status, setStatus] = React.useState("all");
-  const [sort, setSort] = React.useState("deadline");
+  const [sort, setSort] = React.useState("random");
+  const [shuffleRevision, setShuffleRevision] = React.useState(0);
   const [page, setPage] = React.useState(1);
   const gridRef = React.useRef(null);
   React.useEffect(() => {
@@ -26,15 +28,24 @@ export default function DriveCatalog({ companies = [], currentUser, embedded, in
   }, [initialSearch, searchRevision]);
   const Heading = embedded ? "h2" : "h1";
   const openCount = companies.filter((drive) => !expired(drive)).length;
-  const visible = companies.filter((drive) =>
+  const shuffled = React.useMemo(() => {
+    const items = [...companies];
+    for (let i = items.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [items[i], items[j]] = [items[j], items[i]];
+    }
+    return items;
+  }, [companies, shuffleRevision]);
+  const visible = shuffled.filter((drive) =>
     [drive.name, drive.role, drive.package].join(" ").toLowerCase().includes(search.trim().toLowerCase()) &&
     (status === "all" || (status === "closed" ? expired(drive) : !expired(drive)))
-  ).sort((a, b) => sort === "name" ? (a.name || "").localeCompare(b.name || "") :
-    Number(expired(a)) - Number(expired(b)) || new Date(a.deadline) - new Date(b.deadline));
-  React.useEffect(() => setPage(1), [search, status, sort]);
+  );
+  if (sort === "name") visible.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+  if (sort === "deadline") visible.sort((a, b) => Number(expired(a)) - Number(expired(b)) || new Date(a.deadline) - new Date(b.deadline));
+  React.useEffect(() => setPage(1), [search, status, sort, shuffleRevision]);
   const totalPages = Math.max(1, Math.ceil(visible.length / 9));
   const safePage = Math.min(page, totalPages);
-  function reset() { setSearch(""); setStatus("all"); setSort("deadline"); }
+  function reset() { setSearch(""); setStatus("all"); setSort("random"); }
   return (
     <div className="page-container cf-drive-catalog py-12">
       <header className="cf-catalog-heading">
@@ -55,17 +66,18 @@ export default function DriveCatalog({ companies = [], currentUser, embedded, in
             <button key={value} type="button" aria-pressed={status === value} onClick={() => setStatus(value)}>{label} <span>{count}</span></button>
           )}
         </div>
-        <label className="cf-catalog-sort">Sort by <select value={sort} onChange={(event) => setSort(event.target.value)}><option value="deadline">Open &amp; closing soon</option><option value="name">Company A–Z</option></select></label>
+        <label className="cf-catalog-sort">Sort by <select value={sort} onChange={(event) => setSort(event.target.value)}><option value="random">Random</option><option value="deadline">Open &amp; closing soon</option><option value="name">Company A-Z</option></select></label>
+        {sort === "random" && <button type="button" className="btn btn-outline-primary btn-sm" onClick={() => setShuffleRevision((revision) => revision + 1)}>Shuffle drives</button>}
       </div>
-      <p className="cf-result-count" aria-live="polite">Showing {visible.length} of {companies.length} {companies.length === 1 ? "drive" : "drives"}</p>
+      <p className="cf-result-count" aria-live="polite">{visible.length} matching {visible.length === 1 ? "drive" : "drives"} of {companies.length} total</p>
       <div className="cf-drive-grid" ref={gridRef}>
         {(embedded ? visible.slice(0, 3) : visible.slice((safePage - 1) * 9, safePage * 9)).map((company) => {
           const isExpired = expired(company);
           const criteria = company.criteria || {};
           return <article className="cf-drive-card" key={company._id}>
             <div className="cf-drive-card-top">
-              <span className="cf-company-mark" aria-hidden="true">{(company.name || "Drive").split(/\s+/).slice(0, 2).map((word) => word[0]).join("").toUpperCase()}</span>
-              <span className={`cf-drive-status ${isExpired ? "is-closed" : ""}`}><span />{isExpired ? "Closed" : "Open"}</span>
+              <CompanyLogo name={company.name} domain={company.logoDomain} />
+              <div className="cf-company-badges">{company.isSample && <span className="cf-sample-badge">Sample drive</span>}<span className={`cf-drive-status ${isExpired ? "is-closed" : ""}`}><span />{isExpired ? "Closed" : "Open"}</span></div>
             </div>
             <h3>{company.name}</h3>
             <p className="cf-drive-role">{company.role}</p>
@@ -81,8 +93,9 @@ export default function DriveCatalog({ companies = [], currentUser, embedded, in
               <div><dt>Backlogs allowed</dt><dd>{criteriaValue(criteria.maxBacklogs)}</dd></div></dl>
             </div>
             <div className="cf-drive-actions">
-              {isExpired ? <button className="btn btn-outline-secondary" disabled>Applications closed</button> : <Link className="btn btn-primary" to={`/drives/${company._id}/apply`}>Apply now <i className="fa-solid fa-arrow-right" aria-hidden="true" /></Link>}
-              {["tpo", "coordinator"].includes(currentUser?.role) && <Link className="btn btn-outline-primary" to={`/drives/${company._id}/shortlist`}>Shortlist candidates</Link>}
+              {currentUser?.role !== "tpo" && (isExpired ? <button className="btn btn-outline-secondary" disabled>Applications closed</button> : <Link className="btn btn-primary" to={`/drives/${company._id}/apply`}>{company.hasConflict ? "View application form" : "Apply now"} <i className="fa-solid fa-arrow-right" aria-hidden="true" /></Link>)}
+              {company.hasConflict && <span className="cf-sample-badge">Management restricted</span>}
+              {["tpo", "coordinator"].includes(currentUser?.role) && !company.hasConflict && <Link className="btn btn-outline-primary" to={`/drives/${company._id}/shortlist`}>Shortlist candidates</Link>}
             </div>
           </article>;
         })}

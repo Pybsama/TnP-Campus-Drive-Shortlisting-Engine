@@ -2,7 +2,8 @@ const express = require("express");
 const router = express.Router();
 const driveController = require("../controllers/driveController");
 const { isCoordinator: isLoggedIn } = require("../middleware");
-const { isStudent: isAuthenticated } = require("../middleware");
+const { isStudentOrCoordinator: isAuthenticated } = require("../middleware");
+const { requireUnconflictedDrive } = require("../utils/driveConflict");
 
 // Public drive listings
 router.get("/", driveController.getAllDrives);
@@ -15,14 +16,14 @@ router.post("/", isLoggedIn, driveController.createDrive);
 router.get("/results", driveController.renderPublicResults);
 
 // Specific drive shortlisting result - Admin Only
-router.get("/:id/shortlist", isLoggedIn, driveController.renderDriveShortlist);
+router.get("/:id/shortlist", isLoggedIn, requireUnconflictedDrive, driveController.renderDriveShortlist);
 
 // Edit existing drive - Admin Only
-router.get("/:id/edit", isLoggedIn, driveController.renderEditDriveForm);
-router.put("/:id", isLoggedIn, driveController.updateDrive);
+router.get("/:id/edit", isLoggedIn, requireUnconflictedDrive, driveController.renderEditDriveForm);
+router.put("/:id", isLoggedIn, requireUnconflictedDrive, driveController.updateDrive);
 
 // Delete drive - Admin Only
-router.delete("/:id", isLoggedIn, driveController.deleteDrive);
+router.delete("/:id", isLoggedIn, requireUnconflictedDrive, driveController.deleteDrive);
 
 // Student application routes
 router.get("/:id/apply", isAuthenticated, driveController.renderApplyForm);
