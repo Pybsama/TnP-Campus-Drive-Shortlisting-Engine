@@ -1,5 +1,6 @@
 import React from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { driveQuery, readDriveFilters } from "../driveFilters.mjs";
 import CompanyLogo from "../components/CompanyLogo";
 
 const expired = (drive) => new Date(drive.deadline) < new Date();
@@ -8,8 +9,10 @@ const formatDeadline = (date) => date && !Number.isNaN(new Date(date).getTime())
 const criteriaValue = (value, suffix = "") => value == null ? "—" : value + suffix;
 
 export default function DriveCatalog({ companies = [], currentUser, embedded, initialSearch, searchRevision }) {
-  const [search, setSearch] = React.useState(initialSearch ?? new URLSearchParams(location.search).get("search") ?? "");
-  const [status, setStatus] = React.useState("all");
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [preview, setPreview] = React.useState({ search: initialSearch ?? "", status: "all" });
+  const { search, status } = embedded ? preview : readDriveFilters(location.search);
   const [sort, setSort] = React.useState("random");
   const [shuffleRevision, setShuffleRevision] = React.useState(0);
   const [page, setPage] = React.useState(1);
@@ -24,8 +27,8 @@ export default function DriveCatalog({ companies = [], currentUser, embedded, in
     return () => observer.disconnect();
   }, []);
   React.useEffect(() => {
-    if (initialSearch !== undefined) { setSearch(initialSearch); setStatus("all"); }
-  }, [initialSearch, searchRevision]);
+    if (embedded) setPreview({ search: initialSearch ?? "", status: "all" });
+  }, [embedded, initialSearch, searchRevision]);
   const Heading = embedded ? "h2" : "h1";
   const openCount = companies.filter((drive) => !expired(drive)).length;
   const shuffled = React.useMemo(() => {
@@ -45,7 +48,14 @@ export default function DriveCatalog({ companies = [], currentUser, embedded, in
   React.useEffect(() => setPage(1), [search, status, sort, shuffleRevision]);
   const totalPages = Math.max(1, Math.ceil(visible.length / 9));
   const safePage = Math.min(page, totalPages);
-  function reset() { setSearch(""); setStatus("all"); setSort("random"); }
+  function updateFilters(filters) {
+    if (embedded) return setPreview(filters);
+    const query = driveQuery(filters, location.search);
+    if (query !== location.search) {
+      navigate({ search: query, hash: location.hash }, { replace: true, preventScrollReset: true });
+    }
+  }
+  function reset() { updateFilters({ search: "", status: "all" }); setSort("random"); }
   return (
     <div className="page-container cf-drive-catalog py-12">
       <header className="cf-catalog-heading">
@@ -58,12 +68,12 @@ export default function DriveCatalog({ companies = [], currentUser, embedded, in
       <div className="cf-catalog-toolbar">
         <label className="cf-catalog-search">
           <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
-          <input type="search" aria-label="Search drives" placeholder="Company, role or package" value={search} onChange={(event) => setSearch(event.target.value)} />
-          {search && <button type="button" aria-label="Clear search" onClick={() => setSearch("")}><i className="fa-solid fa-xmark" aria-hidden="true" /></button>}
+          <input type="search" aria-label="Search drives" placeholder="Company, role or package" value={search} onChange={(event) => updateFilters({ search: event.target.value, status })} />
+          {search && <button type="button" aria-label="Clear search" onClick={() => updateFilters({ search: "", status })}><i className="fa-solid fa-xmark" aria-hidden="true" /></button>}
         </label>
         <div className="cf-filter-group" role="group" aria-label="Filter drives by status">
           {[["all", "All", companies.length], ["open", "Open", openCount], ["closed", "Closed", companies.length - openCount]].map(([value, label, count]) =>
-            <button key={value} type="button" aria-pressed={status === value} onClick={() => setStatus(value)}>{label} <span>{count}</span></button>
+            <button key={value} type="button" aria-pressed={status === value} onClick={() => updateFilters({ search, status: value })}>{label} <span>{count}</span></button>
           )}
         </div>
         <label className="cf-catalog-sort">Sort by <select value={sort} onChange={(event) => setSort(event.target.value)}><option value="random">Random</option><option value="deadline">Open &amp; closing soon</option><option value="name">Company A-Z</option></select></label>
@@ -106,7 +116,7 @@ export default function DriveCatalog({ companies = [], currentUser, embedded, in
           {companies.length ? <button type="button" className="btn btn-outline-primary" onClick={reset}>Reset filters</button> : currentUser && <Link to="/drives/new" className="btn btn-primary">Create a drive</Link>}
         </div>}
       </div>
-      {embedded && visible.length > 3 && <div className="workspace-preview-link"><Link to={`/drives${search ? `?search=${encodeURIComponent(search)}` : ""}`} className="btn btn-outline-primary">View all drives</Link></div>}
+      {embedded && visible.length > 3 && <div className="workspace-preview-link"><Link to={`/drives${driveQuery(preview)}`} className="btn btn-outline-primary">View all drives</Link></div>}
       {!embedded && totalPages > 1 && <nav className="cf-feedback-pagination" aria-label="Drive pages"><button type="button" className="btn btn-outline-primary btn-sm" disabled={safePage === 1} onClick={() => setPage(safePage - 1)}>Previous</button><span>Page {safePage} of {totalPages}</span><button type="button" className="btn btn-outline-primary btn-sm" disabled={safePage === totalPages} onClick={() => setPage(safePage + 1)}>Next</button></nav>}
     </div>
   );
