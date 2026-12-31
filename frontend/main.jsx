@@ -19,6 +19,7 @@ import Signup from "./pages/Signup";
 import Results from "./pages/Results";
 import Shortlist from "./pages/Shortlist";
 import DriveCatalog from "./pages/DriveCatalog";
+import { shouldRevalidateDrives } from "./driveFilters.mjs";
 import Home from "./pages/Home";
 import Application from "./pages/Application";
 import Login from "./pages/Login";
@@ -133,6 +134,7 @@ const definitions = routes.map(([path, component]) => ({
   path,
   id: path,
   loader: loadPage,
+  shouldRevalidate: component === DriveCatalog ? shouldRevalidateDrives : undefined,
   element: <Layout component={component} />,
 }));
 const router = createBrowserRouter(definitions);
